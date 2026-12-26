@@ -108,7 +108,7 @@ def tag(s,loc,w,rot=-.045):
     "Brand signature: tilted lime tag with ink text (same as the site's headline)."
     t=text_path(s,800); x0,y0,x1,y1=t.bounds; r=(y1-y0)/(x1-x0); tw=w*.84; th=tw*r; h=max(th*1.5,w*.17)
     b=solid('tag',rrect_path(w,h,h*.22),width=w,depth=.04*w,bevel=.012*w,m=lime(.8,.4)); b.location=loc; b.rotation_euler=(math.pi/2,rot,0)
-    i=solid('tagtxt',t,width=tw,depth=.012*w,bevel=.001*w,m=mat('tagink',INK,.5)); i.location=loc+Vector((0,-.038*w,0)); i.rotation_euler=(math.pi/2,rot,0)
+    i=solid('tagtxt',t,width=tw,depth=.012*w,bevel=.001*w,m=mat('tagink',INK,.5)); i.location=loc+Vector((0,-.038*w,0)); i.rotation_euler=(math.pi/2,rot,0); return b,i
 
 # ---------- props ----------
 def lathe(name,prof,m,seg=128):
@@ -150,4 +150,4 @@ def render(out,w=720,spp=32):
     S.render.engine='CYCLES'; S.cycles.device='CPU'; S.cycles.samples=spp; S.cycles.use_denoising=True; S.cycles.denoiser='OPENIMAGEDENOISE'
     S.cycles.use_adaptive_sampling=True; S.cycles.adaptive_threshold=.03; S.cycles.max_bounces=6; S.cycles.sample_clamp_indirect=6; S.cycles.caustics_reflective=S.cycles.caustics_refractive=False
     S.render.resolution_x=w; S.render.resolution_y=w*16//9; S.view_settings.view_transform='Standard'; S.render.filepath=out; S.render.image_settings.file_format='PNG'
-    t=time.time(); bpy.ops.render.render(write_still=True); print(f'FRAME {out} {w}px {spp}spp {time.time()-t:.1f}s')
+    t=time.time(); bpy.ops.render.render(write_still=True); return time.time()-t
