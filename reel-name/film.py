@@ -17,10 +17,10 @@ def shake(t,a,amp): d=t-a; return V(math.sin(d*61),0,math.cos(d*47))*amp*math.ex
 def sc(o,k): o.scale=(max(k,1e-4),)*3
 mix=lambda a,b,k:Vector(a).lerp(Vector(b),k)
 def look(loc,target,roll=0): c=S.camera; c.location=loc; q=(Vector(target)-Vector(loc)).to_track_quat('-Z','Y'); c.rotation_euler=q.to_euler(); c.rotation_euler.rotate_axis('Z',roll)
-def lens(k=.30): return S.camera.location+S.camera.rotation_euler.to_quaternion()@Vector((0,0,-k))   # a point just in front of the camera
+def lens(k=.25): return S.camera.location+S.camera.rotation_euler.to_quaternion()@Vector((0,0,-k))   # a point just in front of the camera
 def wipe(t,o,home,first=True,last=True):
     "The ball flies out of the lens at the start of a shot and back into it at the end: hides every cut."
-    a=1-eout(t,T0,T0+.42) if first else 0; b=ein(t,T1-.30,T1-.02) if last else 0; o.location=mix(home,lens(),max(a,b))
+    a=1-eout(t,T0+.045,T0+.45) if first else 0; b=ein(t,T1-.34,T1-.06) if last else 0; o.location=mix(home,lens(),max(a,b))
 def clone(e):
     n=bpy.data.objects.new('c',None); C.objects.link(n)
     for ch in ([e] if e.type!='EMPTY' else e.children): c=ch.copy(); C.objects.link(c); c.parent=n; 
@@ -83,7 +83,7 @@ def Cc():
         a=ez(t,T0+.1,W[22]); m=ein(t,W[34]+.05,W[35]+.75); w=(a<1)*(a>0)+(m>0); yo.location=mix(mix((3.6,-.9,.02),(1.1,-.7,.02),a),(4.6,-1.7,.02),m)+V(0,0,.09*abs(math.sin(11*t))*(1 if w else 0)); yo.rotation_euler=(0,0,-1.985+3.35*ez(t,W[34]-.1,W[34]+.28))
         sc(im,pop(t,W[20])*(1-ez(t,W[24]+.05,W[24]+.25))); s=.62*pop(t,W[26]-.1)+.17*pop(t,W[28])+.19*pop(t,W[30])+.10*ez(t,W[31],W[33]+.2); sc(g,s); sc(L[1],pop(t,W[26])); sc(L[2],pop(t,W[28])); sc(L[3],pop(t,W[30]))
         f=ein(t,fall,land); g.location=mix(g0,(-.05,-1.7,.06),f)+V(0,0,.12*bump(t,land,.25)); g.rotation_euler=(-.35*f,.20*f+.03*math.sin(9*t)*(1-f)*(t>W[30]),0)
-        look(V(.2+.1*(t-T0)*.4,-8.3,1.75)+shake(t,land,.14)+sum((shake(t,W[i],.03) for i in (26,28,30)),V(0,0,0)),V(.1,0,2.12-.45*ez(t,fall,land+.1))); wipe(t,b,mix((.35,-.9,1.75+.08*math.sin(5*t)),(-1.15,-.9,3.6),ez(t,W[34],W[35]+.2)))
+        look(V(.2+.1*(t-T0)*.4,-8.3,1.75)+shake(t,land,.14)+sum((shake(t,W[i],.03) for i in (26,28,30)),V(0,0,0)),V(.1,0,2.12-.45*ez(t,fall,land+.1))); wipe(t,b,mix((.35,-.9,1.75+.08*math.sin(5*t)),(-1.15,-.9,3.6),ez(t,fall,land+.05)))
     return up,46
 def D():
     world('#0A0A0A',.4); backdrop('#46570c','#0A0A0A',60,h=60,k=.7,mid='#1a2107'); street(True); yo=person(V(0,0,0),0,CREAM,'#D9B48C',s=1.12); w=wallet(); a1=text('محفظتك',V(0,1.9,4.05),lime(.7),width=2.5,depth=.24,bevel=.018); a2=text('وقعت',V(0,1.9,3.12),mat('c',CREAM,.3,coat=.4,emit=.1),width=1.55,depth=.24,bevel=.018)
