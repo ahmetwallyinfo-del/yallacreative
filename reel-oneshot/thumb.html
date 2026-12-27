@@ -1,0 +1,7 @@
+<!doctype html><meta charset=utf8><body style="margin:0;background:#000"><canvas id=c></canvas>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type=module>
+import {Renderer} from './engine.js';import {thumbs} from './thumb.js';
+const q=new URLSearchParams(location.search),W=+q.get('w')||360,R=new Renderer(c,W,W*16/9);
+try{const F=await thumbs(R);window.shot=(k,n)=>{R.frame(F[k],F[k].t||1,n,.02);return c.toDataURL('image/png')};window.ready=1}catch(e){window.fail=e.stack}
+</script>
