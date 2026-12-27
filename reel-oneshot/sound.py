@@ -51,7 +51,7 @@ for e in EV:
     elif ty=='slam':
         put('fx',smp(rx([S1+'slam_01.ogg',S1+'slam_02.ogg',S1+'slam_03.ogg',S1+'slam_07.ogg']),rng.uniform(-3,1)),t+.05,g-5,pn,-12);put('fx',smp(B+rx(['hit_01','hit_02','hit_06','hit_07','hit_12'])+'.ogg',-2),t+.05,g-7,-pn,-14);put('sub',boom(.55,150,48,16,7),t+.05,g-4);put('fx',sweep(.20,500,2600,.9),t-.13,g-15)
     elif ty=='smash':
-        t+=.06;put('sub',boom(1.7,140,33,8,2.6),t,0);put('fx',smp('bang/cannon_02.ogg',-2),t,-4,0,-8);put('fx',smp(B+'rock_breaking_01.ogg',-3),t+.01,-5,-.3,-12);put('fx',smp(B+'hit_02.ogg',-5),t,-4,.2)
+        t+=.06;put('sub',boom(1.7,140,33,8,2.6),t,0);put('fx',smp('bang/cannon_02.ogg',-2),t,-4 if t<5 else -9,0,-8);put('fx',smp(B+'rock_breaking_01.ogg',-3),t+.01,-5 if t<5 else -11,-.3,-12);put('fx',smp(B+'hit_02.ogg',-5),t,-4,.2)
         if t<5:
             for n,d,p,k in [('glass_breaking_04',.03,.4,-7),('glass_breaking_06',.12,-.5,-9),('glass_falling_02',.30,.6,-10),('rock_falling_01',.2,-.4,-7),('glass_falling_04',.55,-.6,-12)]:put('fx',smp(B+n+'.ogg',rng.uniform(-2,2)),t+d,k,p,-12)
         else:put('fx',smp(S1+'spring_01.ogg',2),t+.05,-13,.4,-10);put('fx',smp(WD+'wood_slam_02.ogg',-4),t,-4,.3)
@@ -76,7 +76,7 @@ for e in EV:
     elif ty=='tick':put('fx',smp('ui/click2.wav',4),t,g-6,pn);put('fx',bell(86,.08,1.5),t,g-13,pn)
     elif ty=='suck':x=sweep(.62,400,7500,.97,1.3,2.6);put('fx',x,t-.10,-4);x=smp('bang/cannon_01.ogg',2,.6,rev=True);put('fx',x,t+.52-len(x)/SR,-9,0,-12)
     elif ty=='boom':
-        big=t<30;put('sub',boom(2.2,150,32,7,2.0),t,1 if big else -4);put('fx',smp('bang/cannon_02.ogg',-4),t,-3 if big else -9,0,-6);put('fx',smp('bang/fw_04.ogg',-1),t+.05,-12,.3,-6);put('fx',sweep(1.6,6500,1500,.03,1.4,1.5),t,-10 if big else -15,0,-6)
+        big=t<30;put('sub',boom(2.2,150,32,7,2.0),t,1 if big else -4);put('fx',smp('bang/cannon_02.ogg',-4),t,-4 if big else -14,0,-6);put('fx',smp('bang/fw_04.ogg',-1),t+.05,-12,.3,-6);put('fx',sweep(1.6,6500,1500,.03,1.4,1.5),t,-12 if big else -20,0,-6)
         for i,m in enumerate([62,69,74,77,81,86] if big else [65,69,72,77]):put('keys',bell(m,2.2,1.2),t+i*.012,-11,(i-2.5)*.25,-4)
     elif ty=='riser_end':
         for i in range(18):put('fx',bell(rx([86,89,91,93,96,98]),.5,.3),t+.1+rng.uniform(0,1.1),-26,rng.uniform(-.9,.9),-4)
@@ -88,7 +88,7 @@ for e in EV:
     elif ty=='snap':put('fx',smp('ui/switch%d.wav'%rx([12,26,28]),rng.uniform(1,6)),t,g-3,rng.uniform(-.7,.7),-16);put('fx',smp(WD+'wood_hit_0%d.ogg'%rng.integers(1,8),5),t,g-7,pn,-16)
     elif ty=='key':put('fx',smp('ui/'+rx(['click1','click2','click3','mouseclick1'])+'.wav',rng.uniform(-2,3)),t,g-5,pn)
     elif ty=='grow':
-        x=tt(1.2);put('fx',np.sin(2*np.pi*(90*x+150*x*x))*np.sin(np.pi*x/1.2)**2,t,-14,0,-8);[put('fx',smp(WD+'wood_hit_0%d.ogg'%(1+i%9),i*.7-3),t+.05+i*.055,-14,rng.uniform(-.8,.8),-10) for i in range(14)]
+        x=tt(1.2);put('fx',np.sin(2*np.pi*(90*x+150*x*x))*np.sin(np.pi*x/1.2)**2,t,-18,0,-8);[put('fx',smp(WD+'wood_hit_0%d.ogg'%(1+i%9),i*.7-3),t+.05+i*.055,-19,rng.uniform(-.8,.8),-10) for i in range(14)]
     elif ty=='click':put('fx',smp('ui/switch12.wav',-3),t+.08,0,0,-14);put('fx',smp(S2+'switch_01.ogg'),t+.08,-4);x=tt(.5);put('fx',(np.sin(2*np.pi*100*x)+.5*np.sin(2*np.pi*200*x)+.3*np.sin(2*np.pi*3100*x))*np.exp(-x*7)*(1+.5*np.sin(2*np.pi*23*x)),t+.1,-24)
     elif ty=='rise':put('fx',smp(S1+'spring_03.ogg',-3),t+.02,-9,0,-12);put('fx',smp(S1+'metal_12.ogg',-2),t+.24,-14,.1,-8);put('fx',sweep(.5,250,2400,.7),t-.05,-9)
 # stopwatch ticks while the clock is on screen, then the clock winds up into the portal
@@ -147,7 +147,7 @@ for b0 in (16,18):
 wrap=lambda x:np.concatenate([x[:PADN-N]+x[N:],x[PADN-N:N]])           # tails run on into the start, so the loop is seamless
 pb=lambda x,*p:Pedalboard(list(p))(x.T.astype(np.float32),SR).T.astype(float)
 bus['rev']=pb(bus['rev'],HighpassFilter(220),Reverb(room_size=.72,damping=.45,wet_level=1,dry_level=0,width=1),HighShelfFilter(6000,-4))
-bus={k:wrap(v) for k,v in bus.items()};t=np.arange(N)/SR
+bus['sub']=pb(bus['sub'],LowpassFilter(170),LowpassFilter(260));bus={k:wrap(v) for k,v in bus.items()};t=np.arange(N)/SR
 sc=np.ones(N)
 for k in KD:
     i=int(k*SR)%N;n=min(N-i,int(.24*SR));sc[i:i+n]=np.minimum(sc[i:i+n],.28+.72*np.linspace(0,1,n)**1.5)
@@ -157,13 +157,16 @@ cf=np.exp(np.interp(t,[a for a,_ in KF],[np.log(b) for _,b in KF]));lp=LadderFil
 mm=np.concatenate([music[-SR:],music]);cc=np.concatenate([cf[-SR:],cf]);y=np.zeros_like(mm)
 for i in range(0,len(mm),bl):lp.cutoff_hz=float(min(19000,cc[i]));y[i:i+bl]=lp.process(mm[i:i+bl].T.astype(np.float32),SR,reset=False).T
 music=y[SR:]
-v,sr=sf.read(H+'/audio/voice.wav');v=np.interp(np.arange(N)/SR,np.arange(len(v))/sr,v,right=0);v=pb(st(v),HighpassFilter(85),PeakFilter(260,-2,.9),Compressor(-22,3.2,4,90),PeakFilter(3200,2.5,.8),HighShelfFilter(9000,2.5),Reverb(room_size=.12,wet_level=.045,dry_level=1,width=.6));v*=.80/np.abs(v).max()
+v,sr=sf.read(H+'/audio/voice.wav');v=np.interp(np.arange(N)/SR,np.arange(len(v))/sr,v,right=0);
+W=cue['words'];rm=[20*np.log10(np.sqrt((v[int(a*SR):int(b*SR)]**2).mean())+1e-6) for (_,a),b in zip(W,[x[1] for x in W[1:]]+[END-.1])]   # even out word levels
+v=v*db(np.interp(t,[a+.06 for _,a in W],np.clip((np.median(rm)-np.array(rm))*.7,-3,6)))
+v=pb(st(v),HighpassFilter(85),PeakFilter(260,-2,.9),Compressor(-22,3.2,4,90),PeakFilter(3200,2.5,.8),HighShelfFilter(9000,2.5),Reverb(room_size=.12,wet_level=.045,dry_level=1,width=.6));v*=.80/np.abs(v).max()
 e=np.convolve(np.abs(v[:,0]),np.ones(int(.05*SR))/int(.05*SR),'same');e=e/np.percentile(e,95);at=np.zeros(N);g=0.;ee=e[::64]
 s=np.empty(len(ee))
 for i,x in enumerate(ee):g+=(x-g)*(.10 if x>g else .012);s[i]=g
 dk=np.interp(np.arange(N),np.arange(len(s))*64,np.clip(s,0,1))
 mus_cut=pb(music,PeakFilter(2200,-6,.6));music=music*(1-dk[:,None])+mus_cut*dk[:,None]
-fx=bus['fx']+bus['rev']*.5;fx=fx/np.maximum(1,(np.convolve(np.abs(fx).max(1),np.ones(960)/960,'same')/.42)**.6)[:,None];fm=pb(fx,PeakFilter(1500,-13,.45));fx=fx*(1-dk[:,None])+fm*dk[:,None];M=music*db(-3.5)*(1-.50*dk[:,None])+fx*db(-4.5)*(1-.38*dk[:,None])+bus['sub']*db(-6)*(1-.25*dk[:,None])+bus['amb']*db(-2)*(1-.4*dk[:,None])
+fx=bus['fx']+bus['rev']*.5;fx=fx/np.maximum(1,(np.convolve(np.abs(fx).max(1),np.ones(960)/960,'same')/.42)**.6)[:,None];fm=pb(fx,PeakFilter(1500,-16,.45));fx=fx*(1-dk[:,None])+fm*dk[:,None];M=music*db(-3.5)*(1-.50*dk[:,None])+fx*db(-4.5)*(1-.52*dk[:,None])+bus['sub']*db(-6)*(1-.25*dk[:,None])+bus['amb']*db(-2)*(1-.4*dk[:,None])
 mix=v+M;PRE=SR;mix=np.concatenate([mix[-PRE:],mix]);stems={'v':v,'music':music,'fx':fx,'M':M}
 def lufs(x):
     sf.write(OUT+'.tmp.wav',x,SR);r=subprocess.run(['ffmpeg','-hide_banner','-i',OUT+'.tmp.wav','-af','ebur128=peak=true','-f','null','-'],capture_output=True,text=True).stderr;os.remove(OUT+'.tmp.wav');r=r[r.rindex('Summary'):];return float(r.split('I:')[1].split()[0]),float(r.split('Peak:')[1].split()[0])
@@ -174,4 +177,5 @@ m=np.clip(m,-db(-1.0),db(-1.0));sf.write(OUT,m,SR,subtype='PCM_16');print('LUFS 
 if len(sys.argv)>3:                                                  # speech-band margin of every word over everything else
     B=[fft_bp(x.mean(1),300,4000) for x in (v,M)];W=cue['words'];r=lambda x:20*np.log10(np.sqrt((x**2).mean())+1e-9)
     for a in np.arange(0,END-1,2.):print('%4.0f'%a,' '.join('%s %5.1f'%(k,r(x[int(a*SR):int((a+2)*SR)])) for k,x in stems.items()))
+    for n in ("fx","music"):print(n,[round(r(fft_bp(stems[n].mean(1),300,4000)[int(a*SR):int((a+.35)*SR)]),1) for a in (19.1,35.42,35.93,28.44)])
     q=[(r(B[0][int(a*SR):int(b*SR)])-r(B[1][int(a*SR):int(b*SR)]),x) for (x,a),b in zip(W,[y[1] for y in W[1:]]+[END-.1])];q=[(a,x+'@%.1f'%W[i][1]) for i,(a,x) in enumerate(q)];print('margin dB: median %.1f'%np.median([a for a,_ in q]),'| lowest:',' '.join('%s:%.0f'%(x,a) for a,x in sorted(q)[:16]))
