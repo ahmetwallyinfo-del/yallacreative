@@ -17,7 +17,7 @@ const O=[V(0,0,0)];O[1]=V(0,-30,-16);O[2]=O[1].clone().add(V(0,0,-14));O[3]=O[2]
 
 // ---------- text ----------
 function anim(W,o,t0,t1,st='pop',par={}){const g=new T.Group(),b=o.scale.clone(),p=o.position.clone(),r=o.rotation.clone();g.position.copy(p);g.rotation.copy(r);o.position.set(0,0,0);o.rotation.set(0,0,0);g.add(o);(par.parent||W.scene).add(g);const sd=rnd(t0*9.1);
-  const a0=RT(t0),a1=RT(t1);W.on(tf=>{const t=RT(tf)-a0+t0,t1=a1-a0+t0;const v=t>=t0&&t<t1+.02;g.visible=v;if(!v)return;const q=t-t0;let x=lin(t,t1-.15,t1+.02);if(par.big){const c=cam(tf,1),e=g.getWorldPosition(new T.Vector3()).add(W.O).sub(c.p).applyQuaternion(c.q.clone().invert()),h=Math.tan(c.fov*RAD/2)*Math.max(.05,-e.z)*.5625;x=Math.max(x,smooth(par.big/2/h,1.12,1.6));if(x>=1){g.visible=false;return}}let s=1,sy=1,y=0,z=0,rx=0,rz=0;
+  const a0=RT(t0),a1=RT(t1);W.on(tf=>{const t=RT(tf)-a0+t0,t1=a1-a0+t0;const v=t>=t0&&t<t1+.02;g.visible=v;if(!v)return;const q=t-t0;let x=lin(t,t1-.15,t1+.02);if(par.big){const c=cam(tf,1),e=g.getWorldPosition(new T.Vector3()).add(W.O).sub(c.p).applyQuaternion(c.q.clone().invert()),h=Math.tan(c.fov*RAD/2)*Math.max(.05,-e.z)*.5625;x=Math.max(x,smooth(par.big/2/h,1.06,1.45));if(x>=1){g.visible=false;return}}let s=1,sy=1,y=0,z=0,rx=0,rz=0;
     if(st==='pop'){s=back(t,t0,t0+.24,2.4);rx=-(1-outExpo(t,t0,t0+.34))*1.25;y=-(1-s)*.5}
     else if(st==='slam'){const k=1-inCub(t,t0-.0,t0+.11);s=1+k*1.5;z=k*1.6;const w=t-t0-.11;if(w>0){const q=Math.exp(-w*13)*Math.cos(w*46);s*=1-.10*q;sy=1-.12*q}}
     else if(st==='drop'){const k=lin(t,t0,t0+.15);y=(1-k*k)*7;const w=t-t0-.15;if(w>0){const e=Math.exp(-w*11)*Math.cos(w*38);sy=1-.28*e;y=-.0}rz=(1-k)*.35*(sd>.5?1:-1)}

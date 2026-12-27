@@ -12,10 +12,11 @@ m=int(.012*sr);e=np.sqrt(np.convolve(x**2,np.ones(m)/m,'same'));db=20*np.log10(e
 ed=np.flatnonzero(np.diff(np.concatenate([[0],(db<-50).astype(int),[0]])));RUN=[(p/sr,q/sr) for p,q in zip(ed[::2],ed[1::2]) if q-p>.05*sr and db[p:q].min()<-65]
 on=np.array([s for _,s,_ in T3]);cuts={}                              # true onsets: where the silence before a word ends
 for k in range(n):
-    c=[r for r in RUN if abs(r[1]-on[k])<.34 and (k==0 or (r[0]+r[1])/2>T3[k-1][1]+.08)]
+    c=[r for r in RUN if -.34<r[1]-on[k]<.12 and (k==0 or (r[0]+r[1])/2>T3[k-1][1]+.08)]
     if c:
         r=max(c,key=lambda r:r[1]-r[0]);on[k]=r[1]
         if k-1 in PAUSE:cuts[k-1]=int((r[0]+r[1])/2*sr)
+if os.environ.get('DBG'):print('moved onsets:',' '.join('%d %s %.2f>%.2f'%(k,T3[k][0],T3[k][1],on[k]) for k in range(n) if abs(on[k]-T3[k][1])>.05))
 for k in PAUSE:
     if k not in cuts:sys.exit('no real silence after word %d %s'%(k,T3[k][0]))
 def onsets(P):return on+np.array([sum(d for q,d in P.items() if q<k) for k in range(n)])

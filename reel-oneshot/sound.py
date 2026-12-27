@@ -1,12 +1,14 @@
 """Soundtrack for the one-shot: voice + original music + layered CC0 samples, all driven by data/events.json.
 Usage: python sound.py <samples_dir> <out.wav>     (samples: see samples.md)"""
 import json,os,sys,subprocess,numpy as np,soundfile as sf
+from scipy.signal import fftconvolve
 from pedalboard import Pedalboard,Reverb,HighpassFilter,LowpassFilter,Compressor,Limiter,HighShelfFilter,LowShelfFilter,PeakFilter,Distortion,LadderFilter,Delay,Chorus,Gain,Resample
 H=os.path.dirname(os.path.abspath(__file__));SD,OUT=sys.argv[1:3];SR=48000;rng=np.random.default_rng(11)
 cue=json.load(open(H+'/data/cues.json'));EV=sorted(json.load(open(H+'/data/events.json')),key=lambda e:e['t']);PC=json.load(open(H+'/data/pace.json'));END=PC['end'];BT=PC['beat'];_s=np.array(PC['s']);_f=np.append(np.arange(len(_s)-1)/PC['fps'],PC['film_end'])
-S=lambda f:float(np.interp(f,_f,_s));FT=lambda t:float(np.interp(t,_s,_f))      # film time <-> screen time (see retime.py)
+S=lambda f:float(np.interp(f,_f,_s));FT=lambda t:float(np.interp(t,_s,_f))      # film time <-> screen time (see pace.py)
 N=int(round(END*SR));PADN=N+4*SR
 bus={k:np.zeros((PADN,2)) for k in ('fx','rev','sub','drum','bass','keys','amb')}
+MLEV,MDIP,MCUT=[float(os.environ.get(k,d)) for k,d in (('MLEV','-2'),('MDIP','-2.5'),('MCUT','-5'))]          # music level, how far it steps back under the voice, tone room for the voice
 tt=lambda d:np.arange(int(d*SR))/SR;db=lambda x:10**(x/20)
 def st(x):return x if x.ndim==2 else np.repeat(x[:,None],2,1)
 def put(b,x,t,g=0,pan=0,rev=None):                                   # g, rev in dB
@@ -99,13 +101,8 @@ put('fx',sweep(.9,200,6000,.92,1.2,2.4),S(6.76)-.83,-9);put('fx',sweep(1.0,180,6
 for t0,t1,n,g in [(6.85,12.25,S2+'loop_highway.ogg',-24),(12.2,16.0,S2+'loop_highway.ogg',-29),(24.5,27.8,'scifi/loop_ambient_01.ogg',-22),(37.0,38.8,'scifi/loop_ambient_01.ogg',-26)]:
     t0,t1=S(t0),S(t1);x=smp(n,0);x=np.tile(x,(int(np.ceil((t1-t0)*SR/len(x))),1))[:int((t1-t0)*SR)];f=int(.35*SR);x[:f]*=np.linspace(0,1,f)[:,None];x[-f:]*=np.linspace(1,0,f)[:,None];put('amb',x,t0,g)
 for i in range(9):put('fx',smp('water/bubble_0%d.ogg'%(1+i%3),4+rng.uniform(0,6)),S(23.1+i*.12),-19,rng.uniform(-.8,.8),-10)
-# speed ramps: a soft fall as time slows down, a swell as it lets go again
-for f,c,d in PC['holds']:
-    if d<.45:continue
-    q=min(1.,d);put('fx',sweep(.6,2200,240,.12,.8,1.2),c-d/2-.12,-19+3*q,0,-10);x=tt(.7);put('sub',np.sin(2*np.pi*(62*x-14*x*x))*np.sin(np.pi*x/.7)**2,c-d/2-.1,-13+3*q);put('fx',sweep(.42,320,4600,.93,1.,2.2),c+d/2-.30,-21+3*q,0,-14)
-
-# ---------- music: 120 BPM, D minor, maqsum hand-drum over a modern low end; bar 18 lands exactly on the reveal ----------
-NB=round(END/BT/4);RB=round(S(28.145)/BT/4);bar=lambda n:n*4*BT
+# ---------- music: 120 BPM, D minor, maqsum hand-drum over a modern low end; a bar line lands exactly on the reveal ----------
+NB=round(END/BT/4);RV=round(S(28.145)/BT)*BT;PH=(RV/(4*BT))%1*4*BT;PH-=4*BT*(PH>0);RB=round((RV-PH)/BT/4);bar=lambda n:n*4*BT+PH
 def kick():return boom(.34,190,50,30,9)
 def dum():t=tt(.42);return (np.sin(2*np.pi*(78*t+2.2*(1-np.exp(-26*t))))*np.exp(-9*t)+.12*fft_bp(rng.normal(size=len(t)),200,1400)*np.exp(-60*t)*3)
 def tek(b=1):t=tt(.16);n=fft_bp(rng.normal(size=len(t)),1500,6000);return (n/np.abs(n).max()*np.exp(-48*t)+.45*np.sin(2*np.pi*(430 if b else 520)*t)*np.exp(-34*t))
@@ -147,7 +144,7 @@ for b in range(NB):
             for m in c[:3]:put('keys',saw(hz(m+12),d,.22,5)*e[:,None],T,-27+20*np.log10(L['ch']))
 # lead hook, first at the reveal and under the final call
 HK=[(0,74),(.75,77),(1.5,76),(2,74),(2.75,69),(3.5,72),(4,74),(4.75,77),(5.5,81),(6,79),(6.75,77),(7.5,76)]
-for b0 in (RB,RB+2,round(S(34.909)/BT/4)):
+for b0 in (RB,RB+2,round((S(34.909)-PH)/BT/4)):
     for d,m in HK:put('keys',bell(m,.7,1.8),bar(b0)+d*BT,-15,.1,-6);put('keys',saw(hz(m),.22,.15,3)*np.exp(-tt(.22)*9)[:,None],bar(b0)+d*BT,-21,-.1,-6)
 
 # ---------- mix ----------
@@ -159,29 +156,37 @@ sc=np.ones(N)
 for k in KD:
     i=int(k*SR)%N;n=min(N-i,int(.24*SR));sc[i:i+n]=np.minimum(sc[i:i+n],.28+.72*np.linspace(0,1,n)**1.5)
 music=bus['drum']+pb(bus['bass'],LadderFilter(LadderFilter.Mode.LPF24,cutoff_hz=620,resonance=.25,drive=1.6))*sc[:,None]*1.1+pb(bus['keys'],HighpassFilter(170),Chorus(rate_hz=.6,depth=.12,mix=.25))*(.35+.65*sc[:,None])
-KF=[(S(a),b) for a,b in [(0,900),(1.5,2600),(2.1,500),(2.7,16000),(6.6,16000),(6.9,1500),(8.6,700),(10.7,420),(11.5,420),(12.3,2600),(13.1,14000),(18.9,16000),(19.15,16000),(19.6,1100),(21.0,560),(22.4,320),(22.65,1200),(22.9,16000),(24.3,16000),(24.6,2200),(26.4,5000),(27.6,9000),(28.1,16000),(35.6,16000),(36.4,6000),(37.4,1600),(38.8667,900)]]
+KF=[(S(a),b) for a,b in [(0,1400),(1.5,2600),(2.1,500),(2.7,16000),(6.6,16000),(6.9,3000),(8.6,1600),(10.7,1100),(11.5,1100),(12.3,2600),(13.1,14000),(18.9,16000),(19.15,16000),(19.6,1900),(21.0,1200),(22.4,900),(22.65,1600),(22.9,16000),(24.3,16000),(24.6,2200),(26.4,5000),(27.6,9000),(28.1,16000),(35.6,16000),(36.4,6000),(37.4,1600),(38.8667,900)]]
 cf=np.exp(np.interp(t,[a for a,_ in KF],[np.log(b) for _,b in KF]));lp=LadderFilter(LadderFilter.Mode.LPF12,cutoff_hz=900,resonance=.12);o=np.zeros_like(music);bl=512
 mm=np.concatenate([music[-SR:],music]);cc=np.concatenate([cf[-SR:],cf]);y=np.zeros_like(mm)
 for i in range(0,len(mm),bl):lp.cutoff_hz=float(min(19000,cc[i]));y[i:i+bl]=lp.process(mm[i:i+bl].T.astype(np.float32),SR,reset=False).T
 music=y[SR:]
-v,sr=sf.read(H+'/audio/voice_paced.wav');v=np.interp(np.arange(N)/SR,np.arange(len(v))/sr,v,right=0);
-W=PC['words'];C=[x[1] for x in cue['words']]+[38.76];WE=[a+max(.12,(q-p)*1.0185-.02) for (_,a),p,q in zip(W,C,C[1:])];rm=[20*np.log10(np.sqrt((v[int(a*SR):int(b*SR)]**2).mean())+1e-6) for (_,a),b in zip(W,WE)]   # even out word levels
-v=v*db(np.interp(t,[a+.06 for _,a in W],np.clip((np.median(rm)-np.array(rm))*.7,-3,8)))
-v=pb(st(v),HighpassFilter(85),PeakFilter(260,-2,.9),Compressor(-22,3.2,4,90),PeakFilter(3200,2.5,.8),HighShelfFilter(9000,2.5),Reverb(room_size=.12,wet_level=.045,dry_level=1,width=.6));v*=.80/np.abs(v).max()
-e=np.convolve(np.abs(v[:,0]),np.ones(int(.05*SR))/int(.05*SR),'same');e=e/np.percentile(e,95);at=np.zeros(N);g=0.;ee=e[::64]
-s=np.empty(len(ee))
-for i,x in enumerate(ee):g+=(x-g)*(.10 if x>g else .012);s[i]=g
-dk=np.interp(np.arange(N),np.arange(len(s))*64,np.clip(s,0,1));wd=np.zeros(N)
-for (_,a),b in zip(W,WE):wd[max(0,int((a-.05)*SR)):int((b+.02)*SR)]=.95
-wd=np.convolve(wd,np.ones(int(.06*SR))/int(.06*SR),'same');dk=np.maximum(dk,wd)          # every word gets room, even a quiet one
-mus_cut=pb(music,PeakFilter(2200,-6,.6));music=music*(1-dk[:,None])+mus_cut*dk[:,None]
-fx=bus['fx']+bus['rev']*.5;fx=fx/np.maximum(1,(np.convolve(np.abs(fx).max(1),np.ones(960)/960,'same')/.42)**.6)[:,None];fm=pb(fx,PeakFilter(1500,-16,.45));fx=fx*(1-dk[:,None])+fm*dk[:,None];M=music*db(-3.5)*(1-.54*dk[:,None])+fx*db(-4.5)*(1-.52*dk[:,None])+bus['sub']*db(-6)*(1-.25*dk[:,None])+bus['amb']*db(-2)*(1-.4*dk[:,None])
-mix=v+M;PRE=SR;mix=np.concatenate([mix[-PRE:],mix]);stems={'v':v,'music':music,'fx':fx,'M':M}
+v,sr=sf.read(H+'/audio/voice_final.wav');v=np.interp(np.arange(N)/SR,np.arange(len(v))/sr,v,right=0);W=[(x[0],x[1]) for x in PC['words']];WE=[max(a+.12,b) for _,a,b in PC['words']]
+def follow(x,up,dn):                                                  # smooth level follower: up, dn in seconds
+    k=x[::48];o=np.empty(len(k));g=k[0];a,b=1-np.exp(-1/(1000*up)),1-np.exp(-1/(1000*dn))
+    for i,q in enumerate(k):g+=(q-g)*(a if q>g else b);o[i]=g
+    return np.interp(np.arange(N),np.arange(len(k))*48,o)
+v=pb(st(v),HighpassFilter(85),PeakFilter(260,-1.5,.9),Compressor(-24,2.6,6,160),PeakFilter(3200,2.5,.8),HighShelfFilter(9000,2),Reverb(room_size=.12,wet_level=.04,dry_level=1,width=.6))
+PH_=[];                                                               # even out whole phrases (gain only moves in the silence between them)
+for (_,a),b in zip(W,WE):
+    if PH_ and a-PH_[-1][1]<.16:PH_[-1][1]=b
+    else:PH_.append([a,b])
+rm=[20*np.log10(np.sqrt((v[int(a*SR):int(b*SR),0]**2).mean())+1e-6) for a,b in PH_];gp=np.clip((np.median(rm)-np.array(rm))*.8,-3,9);v=v*db(np.interp(t,sum([[a-.03,b+.03] for a,b in PH_],[]),np.repeat(gp,2)))[:,None]
+v=pb(v,Compressor(-16,2.,5,140));v*=.80/np.abs(v).max()
+# talking = 1, from just before a phrase to just after it; short gaps between words stay closed, so the music never flutters
+tk=np.zeros(N)
+for (_,a),b in zip(W,WE):tk[max(0,int((a-.10)*SR)):int((b+.45)*SR)]=1
+dk=np.clip(fftconvolve(np.concatenate([tk[-SR:],tk,tk[:SR]]),np.hanning(int(.36*SR))/np.hanning(int(.36*SR)).sum(),'same')[SR:-SR],0,1)
+def under(x,cut,q,hz_,lvl):return x*(1-dk[:,None])+pb(x,PeakFilter(hz_,cut,q))*db(lvl)*dk[:,None]      # make room by tone first, by level only a little
+ml=follow(np.abs(music).max(1),.5,.9);music*=np.clip((np.percentile(ml,75)/np.maximum(ml,1e-4))**.5,.8,2.6)[:,None];music=pb(music,Compressor(-20,2.2,12,220));music/=np.sqrt((music**2).mean())/.115;music*=db(np.interp(t,[S(35.85),S(36.05),S(38.1),S(38.5)],[0,-5,-5,0]))[:,None]     # quiet scenes stay audible; the closing whisper gets some air
+fx=bus['fx']+bus['rev']*.5;el=follow(np.abs(fx).max(1),.004,.18);fx=fx/np.maximum(1,(el/.40)**.65)[:,None]
+MU=under(music,MCUT,.55,2100,MDIP)*db(MLEV);FX=under(fx,-8,.5,1900,-4)*db(-7.5);M=MU+FX+bus['sub']*db(-7)*(1-.2*dk[:,None])+bus['amb']*db(-3)*(1-.3*dk[:,None])
+mix=v+M;PRE=SR;mix=np.concatenate([mix[-PRE:],mix]);stems={'v':v,'music':MU,'fx':FX,'M':M}
 def lufs(x):
     sf.write(OUT+'.tmp.wav',x,SR);r=subprocess.run(['ffmpeg','-hide_banner','-i',OUT+'.tmp.wav','-af','ebur128=peak=true','-f','null','-'],capture_output=True,text=True).stderr;os.remove(OUT+'.tmp.wav');r=r[r.rindex('Summary'):];return float(r.split('I:')[1].split()[0]),float(r.split('Peak:')[1].split()[0])
 gain=0.
 for _ in range(3):
-    m=pb(mix*db(gain),Compressor(-12,1.8,12,140),Limiter(-1.6,80))[PRE:];L,p=lufs(m);gain+=-14-L
+    m=pb(mix*db(gain),Compressor(-10,1.5,25,260),Limiter(-1.6,120))[PRE:];L,p=lufs(m);gain+=-14-L
 m=np.clip(m,-db(-1.0),db(-1.0));sf.write(OUT,m,SR,subtype='PCM_16');print('LUFS %.1f peak %.1f'%lufs(m))
 if len(sys.argv)>3:                                                  # speech-band margin of every word over everything else
     B=[fft_bp(x.mean(1),300,4000) for x in (v,M)];r=lambda x:20*np.log10(np.sqrt((x**2).mean())+1e-9)
