@@ -1,0 +1,13 @@
+// node read.cjs [identity]  — how long can each word really be read? (inside the frame, facing the lens, big enough, moving slowly enough)
+const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');const root=__dirname,mod=process.env.NODE_MODULES_DIR;
+const types={'.js':'text/javascript','.html':'text/html','.json':'application/json','.gltf':'application/json','.glb':'model/gltf-binary','.jpg':'image/jpeg'};
+const srv=http.createServer((q,s)=>{const u=decodeURIComponent(q.url.split('?')[0]);const p=u.startsWith('/node_modules/')?path.join(mod,u.slice(14)):path.join(root,u);fs.readFile(p,(e,d)=>{if(e){s.statusCode=404;return s.end()}s.setHeader('content-type',types[path.extname(p)]||'application/octet-stream');s.end(d)})}).listen(0);
+(async()=>{const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>{if(!/GPU stall|GL Driver/.test(m.text()))console.log('[page]',m.text().slice(0,300))});await p.goto(`http://localhost:${srv.address().port}/index.html?w=90`);await p.waitForFunction('window.ready||window.fail',null,{timeout:90000});
+const R=await p.evaluate(old=>{const F=window.F,V=(a,b,c)=>F.TX[0].c.clone().set(a,b,c),FT=old?(s=>s):F.time,END=old?38.867:F.END,out=[],dt=1/30;
+ const cams=[];for(let i=0;i<=Math.ceil(END*30)+1;i++){const f=FT(i*dt),c=F.filmCam(f);cams.push({f,p:c.p,q:c.q,iq:c.q.clone().invert(),h:Math.tan(c.fov*Math.PI/360)})}
+ for(const x of F.TX){let n=0,vis=0,best=0,run=0,at=0,crop=0;let pr=null;x.m.parent.updateWorldMatrix(true,false);const nr=V(0,0,1).transformDirection(x.m.parent.matrixWorld);
+  for(let i=0;i<cams.length;i++){const c=cams[i];if(c.f<x.t0||c.f>x.t1){pr=null;continue}const e=x.c.clone().add(x.W.O).sub(c.p).applyQuaternion(c.iq),d=-e.z;if(d<.4){pr=null;continue}const X=e.x/(d*c.h*.5625),Y=e.y/(d*c.h),w=x.w/2/(d*c.h*.5625),h=x.h/2/(d*c.h);
+   const up=V(0,1,0).applyQuaternion(c.iq).y,inn=Math.abs(X)+w<1.03&&Math.abs(Y)+h<1.02;const sp=pr?Math.hypot((X-pr[0])*.5625,Y-pr[1],(w-pr[2])*.5625)/2/dt:9;pr=[X,Y,w];if(Math.abs(X)<1&&Math.abs(Y)<1){vis+=dt;if(!inn)crop+=dt}
+   const ok=inn&&sp<.55&&c.f>x.t0+.10&&w>.16&&h>.028;if(ok){n+=dt;run+=dt;if(run>best){best=run;at=i*dt}}else run=0}
+  out.push([x.s,+F.screen(x.t0).toFixed(2),x.t0,+vis.toFixed(2),+best.toFixed(2),+(at-best/2).toFixed(2),+crop.toFixed(2)])}return out},process.argv[2]==='identity');
+console.log(R.map(r=>`${String(r[4]).padStart(5)}s readable | on screen ${String(r[3]).padStart(5)} | cropped ${String(r[6]).padStart(4)} | film ${r[2].toFixed(2)} | ${r[0]}`).join('\n'));fs.writeFileSync(process.env.OUT||'/dev/null',JSON.stringify(R));await b.close();process.exit()})();

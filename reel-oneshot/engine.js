@@ -112,8 +112,8 @@ export class Renderer{
   frame(film,t,base,shutter=.62,fps=30){ // more sub-frames when the camera is fast, fewer when it drifts
     const c0=film.cam(t),c1=film.cam(t+shutter/fps),q=c0.p.clone().addScaledVector(V(0,0,-1).applyQuaternion(c0.q),c0.focus).sub(c1.p).applyQuaternion(c1.q.clone().invert()),dv=Math.hypot(q.x,q.y,q.z+c0.focus)/(c0.focus*Math.tan(c0.fov*RAD/2)),N=Math.max(3,Math.round(base*clamp(.75+dv*3.2,.75,1.9)));const r=this.r,dt=shutter/fps/N;const vp0=new T.Matrix4(),inv=new T.Matrix4();r.setRenderTarget(this.acc);r.setClearColor('#000',0);r.clear();r.setClearColor('#000',1);r.autoClear=true;
     for(let i=0;i<N;i++){const ts=t+(i+.5)*dt,s=film.cam(ts),s2=film.cam(ts+dt),st=film.stage(ts),a=(i+.5)/N,g=(i*2.39996),j=[((i*.7549)%1)-.5,((i*.5698)%1)-.5,s.ap*Math.sqrt(a)*Math.cos(g),s.ap*Math.sqrt(a)*Math.sin(g)];
-      if(st.next){st.next.W.update(ts);this.world(st.next.W,s,st.next.map,this.port,j,i,N)}
-      st.cur.W.update(ts);const c=this.world(st.cur.W,s,st.cur.map,this.main,j,i,N);inv.copy(c.projectionMatrix).multiply(c.matrixWorldInverse).invert();const c2=this.setCam(s2,st.cur.map,...j);vp0.copy(c2.projectionMatrix).multiply(c2.matrixWorldInverse).multiply(inv);
+      if(st.next){st.next.W.update(film.time?film.time(ts):ts);this.world(st.next.W,s,st.next.map,this.port,j,i,N)}
+      st.cur.W.update(film.time?film.time(ts):ts);const c=this.world(st.cur.W,s,st.cur.map,this.main,j,i,N);inv.copy(c.projectionMatrix).multiply(c.matrixWorldInverse).invert();const c2=this.setCam(s2,st.cur.map,...j);vp0.copy(c2.projectionMatrix).multiply(c2.matrixWorldInverse).multiply(inv);
       r.autoClear=false;this.pass(this.mAcc,this.acc,{c:this.main.texture,z:this.main.depthTexture,A:vp0,k:1/N});r.autoClear=true}
     let src=this.acc,W=this.w,H=this.h;this.bl.forEach((b,i)=>{this.pass(this.mDown,b[0],{c:src.texture,p:new T.Vector2(1/W,1/H),th:i?0:1.0});src=b[0];W>>=1;H>>=1});
     let up=this.bl[5][0];for(let i=4;i>=0;i--){const b=this.bl[i];this.pass(this.mUp,b[1],{a:b[0].texture,b:up.texture,p:new T.Vector2(1/up.width,1/up.height),g:1.0});up=b[1]}

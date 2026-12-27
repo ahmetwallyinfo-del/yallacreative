@@ -3,7 +3,9 @@ Usage: python sound.py <samples_dir> <out.wav>     (samples: see samples.md)"""
 import json,os,sys,subprocess,numpy as np,soundfile as sf
 from pedalboard import Pedalboard,Reverb,HighpassFilter,LowpassFilter,Compressor,Limiter,HighShelfFilter,LowShelfFilter,PeakFilter,Distortion,LadderFilter,Delay,Chorus,Gain,Resample
 H=os.path.dirname(os.path.abspath(__file__));SD,OUT=sys.argv[1:3];SR=48000;rng=np.random.default_rng(11)
-cue=json.load(open(H+'/data/cues.json'));EV=sorted(json.load(open(H+'/data/events.json')),key=lambda e:e['t']);w=lambda i:cue['words'][i][1];END=cue['end'];N=int(round(END*SR));PADN=N+4*SR
+cue=json.load(open(H+'/data/cues.json'));EV=sorted(json.load(open(H+'/data/events.json')),key=lambda e:e['t']);PC=json.load(open(H+'/data/pace.json'));END=PC['end'];BT=PC['beat'];_s=np.array(PC['s']);_f=np.append(np.arange(len(_s)-1)/PC['fps'],PC['film_end'])
+S=lambda f:float(np.interp(f,_f,_s));FT=lambda t:float(np.interp(t,_s,_f))      # film time <-> screen time (see retime.py)
+N=int(round(END*SR));PADN=N+4*SR
 bus={k:np.zeros((PADN,2)) for k in ('fx','rev','sub','drum','bass','keys','amb')}
 tt=lambda d:np.arange(int(d*SR))/SR;db=lambda x:10**(x/20)
 def st(x):return x if x.ndim==2 else np.repeat(x[:,None],2,1)
@@ -44,15 +46,15 @@ B='breaking/bfh1_';S1='sfx1/';S2='sfx2/sfx100v2_';WD='wood/'
 # ---------- effects ----------
 pops=0
 for e in EV:
-    t,ty,g=e['t'],e['type'],20*np.log10(max(.05,e['g']));pn=rng.uniform(-.35,.35)
+    t,ty,g,F=e['t'],e['type'],20*np.log10(max(.05,e['g'])),e['f'];pn=rng.uniform(-.35,.35)
     if ty=='whoosh':whoosh(rng.uniform(.42,.62),1 if rng.random()>.4 else -1,g-9,t+.02)
     elif ty=='pop':
         m=SCALE[(pops*3+pops//4)%7+1];pops+=1;put('fx',smp(rx([S1+'plop_01.ogg',S1+'plop_02.ogg','ui/rollover2.wav']),rng.uniform(3,8)),t-.01,g-15,pn,-16);put('fx',bell(m,.32,.7),t,g-17,pn,-8)
     elif ty=='slam':
         put('fx',smp(rx([S1+'slam_01.ogg',S1+'slam_02.ogg',S1+'slam_03.ogg',S1+'slam_07.ogg']),rng.uniform(-3,1)),t+.05,g-5,pn,-12);put('fx',smp(B+rx(['hit_01','hit_02','hit_06','hit_07','hit_12'])+'.ogg',-2),t+.05,g-7,-pn,-14);put('sub',boom(.55,150,48,16,7),t+.05,g-4);put('fx',sweep(.20,500,2600,.9),t-.13,g-15)
     elif ty=='smash':
-        t+=.06;put('sub',boom(1.7,140,33,8,2.6),t,0);put('fx',smp('bang/cannon_02.ogg',-2),t,-4 if t<5 else -9,0,-8);put('fx',smp(B+'rock_breaking_01.ogg',-3),t+.01,-5 if t<5 else -11,-.3,-12);put('fx',smp(B+'hit_02.ogg',-5),t,-4,.2)
-        if t<5:
+        t+=.06;put('sub',boom(1.7,140,33,8,2.6),t,0);put('fx',smp('bang/cannon_02.ogg',-2),t,-4 if F<5 else -9,0,-8);put('fx',smp(B+'rock_breaking_01.ogg',-3),t+.01,-5 if F<5 else -11,-.3,-12);put('fx',smp(B+'hit_02.ogg',-5),t,-4,.2)
+        if F<5:
             for n,d,p,k in [('glass_breaking_04',.03,.4,-7),('glass_breaking_06',.12,-.5,-9),('glass_falling_02',.30,.6,-10),('rock_falling_01',.2,-.4,-7),('glass_falling_04',.55,-.6,-12)]:put('fx',smp(B+n+'.ogg',rng.uniform(-2,2)),t+d,k,p,-12)
         else:put('fx',smp(S1+'spring_01.ogg',2),t+.05,-13,.4,-10);put('fx',smp(WD+'wood_slam_02.ogg',-4),t,-4,.3)
     elif ty=='thud':put('fx',smp(WD+'wood_slam_01.ogg',-5),t+.1,-6,pn,-14);put('sub',boom(.4,130,50,18,9),t+.1,-6);put('fx',smp(WD+'metal_falling_02.ogg',3),t+.13,-20,.3,-12)
@@ -76,14 +78,14 @@ for e in EV:
     elif ty=='tick':put('fx',smp('ui/click2.wav',4),t,g-6,pn);put('fx',bell(86,.08,1.5),t,g-13,pn)
     elif ty=='suck':x=sweep(.62,400,7500,.97,1.3,2.6);put('fx',x,t-.10,-4);x=smp('bang/cannon_01.ogg',2,.6,rev=True);put('fx',x,t+.52-len(x)/SR,-9,0,-12)
     elif ty=='boom':
-        big=t<30;put('sub',boom(2.2,150,32,7,2.0),t,1 if big else -4);put('fx',smp('bang/cannon_02.ogg',-4),t,-4 if big else -14,0,-6);put('fx',smp('bang/fw_04.ogg',-1),t+.05,-12,.3,-6);put('fx',sweep(1.6,6500,1500,.03,1.4,1.5),t,-12 if big else -20,0,-6)
+        big=F<30;put('sub',boom(2.2,150,32,7,2.0),t,1 if big else -4);put('fx',smp('bang/cannon_02.ogg',-4),t,-4 if big else -14,0,-6);put('fx',smp('bang/fw_04.ogg',-1),t+.05,-12,.3,-6);put('fx',sweep(1.6,6500,1500,.03,1.4,1.5),t,-12 if big else -20,0,-6)
         for i,m in enumerate([62,69,74,77,81,86] if big else [65,69,72,77]):put('keys',bell(m,2.2,1.2),t+i*.012,-11,(i-2.5)*.25,-4)
     elif ty=='riser_end':
         for i in range(18):put('fx',bell(rx([86,89,91,93,96,98]),.5,.3),t+.1+rng.uniform(0,1.1),-26,rng.uniform(-.9,.9),-4)
     elif ty=='flip':put('fx',smp(WD+'metal_spring_01.ogg',-3),t+.02,-13,.2,-10);x=sweep(.55,3400,260,.5);put('fx',x,t-.05,-8,0,-10)
-    elif ty=='write':
-        for i in range(8):put('fx',sweep(.055,2600+rng.uniform(-600,900),3400,.4,.45),t+i*.062,-14,.3)
-        put('fx',smp(S1+'paper_03.ogg'),t,-14,-.2)
+    elif ty=='stroke':
+        put('fx',sweep(.17,2300+rng.uniform(-300,500),3600,.5,.5),t,-13,.3-F%1*.4);put('fx',sweep(.05,4200,3000,.3,.5),t+.16,-17,.2)
+        if F<30.4:put('fx',smp(S1+'paper_03.ogg'),t,-14,-.2)
     elif ty=='shutter':put('fx',smp('ui/switch12.wav',2),t+.04,-2,0,-16);put('fx',smp(WD+'lock_open_01.ogg',7,.18),t+.05,-8,.1);put('fx',smp('ui/switch26.wav',4),t+.115,-3,0,-14);put('fx',sweep(.5,1800,7000,.9),t+.12,-18)
     elif ty=='snap':put('fx',smp('ui/switch%d.wav'%rx([12,26,28]),rng.uniform(1,6)),t,g-3,rng.uniform(-.7,.7),-16);put('fx',smp(WD+'wood_hit_0%d.ogg'%rng.integers(1,8),5),t,g-7,pn,-16)
     elif ty=='key':put('fx',smp('ui/'+rx(['click1','click2','click3','mouseclick1'])+'.wav',rng.uniform(-2,3)),t,g-5,pn)
@@ -92,14 +94,18 @@ for e in EV:
     elif ty=='click':put('fx',smp('ui/switch12.wav',-3),t+.08,0,0,-14);put('fx',smp(S2+'switch_01.ogg'),t+.08,-4);x=tt(.5);put('fx',(np.sin(2*np.pi*100*x)+.5*np.sin(2*np.pi*200*x)+.3*np.sin(2*np.pi*3100*x))*np.exp(-x*7)*(1+.5*np.sin(2*np.pi*23*x)),t+.1,-24)
     elif ty=='rise':put('fx',smp(S1+'spring_03.ogg',-3),t+.02,-9,0,-12);put('fx',smp(S1+'metal_12.ogg',-2),t+.24,-14,.1,-8);put('fx',sweep(.5,250,2400,.7),t-.05,-9)
 # stopwatch ticks while the clock is on screen, then the clock winds up into the portal
-for x in np.arange(5.34,6.45,.11):put('fx',smp('ui/click%d.wav'%(1+int(x*9)%2),7 if int(x*9)%2 else 3),x,-13,.1)
-put('fx',sweep(.9,200,6000,.92,1.2,2.4),6.05,-9);put('fx',sweep(1.0,180,6500,.95,1.2,2.6),1.18,-8);put('fx',sweep(.8,200,5000,.95,1.2,2.4),18.38,-11)
-for t0,d,n,g in [(6.85,5.4,S2+'loop_highway.ogg',-24),(12.2,3.8,S2+'loop_highway.ogg',-29),(24.5,3.3,'scifi/loop_ambient_01.ogg',-22),(37.0,1.8,'scifi/loop_ambient_01.ogg',-26)]:
-    x=smp(n,0,d);f=int(.35*SR);x[:f]*=np.linspace(0,1,f)[:,None];x[-f:]*=np.linspace(1,0,f)[:,None];put('amb',x,t0,g)
-for i in range(9):put('fx',smp('water/bubble_0%d.ogg'%(1+i%3),4+rng.uniform(0,6)),23.1+i*.12,-19,rng.uniform(-.8,.8),-10)
+for i,x in enumerate(np.arange(S(5.34),S(6.5),BT/2)):put('fx',smp('ui/click%d.wav'%(1+i%2),7 if i%2 else 3),x,-12,.1)
+put('fx',sweep(.9,200,6000,.92,1.2,2.4),S(6.76)-.83,-9);put('fx',sweep(1.0,180,6500,.95,1.2,2.6),S(2.036)-.90,-8);put('fx',sweep(.8,200,5000,.95,1.2,2.4),S(19.103)-.72,-11)
+for t0,t1,n,g in [(6.85,12.25,S2+'loop_highway.ogg',-24),(12.2,16.0,S2+'loop_highway.ogg',-29),(24.5,27.8,'scifi/loop_ambient_01.ogg',-22),(37.0,38.8,'scifi/loop_ambient_01.ogg',-26)]:
+    t0,t1=S(t0),S(t1);x=smp(n,0);x=np.tile(x,(int(np.ceil((t1-t0)*SR/len(x))),1))[:int((t1-t0)*SR)];f=int(.35*SR);x[:f]*=np.linspace(0,1,f)[:,None];x[-f:]*=np.linspace(1,0,f)[:,None];put('amb',x,t0,g)
+for i in range(9):put('fx',smp('water/bubble_0%d.ogg'%(1+i%3),4+rng.uniform(0,6)),S(23.1+i*.12),-19,rng.uniform(-.8,.8),-10)
+# speed ramps: a soft fall as time slows down, a swell as it lets go again
+for f,c,d in PC['holds']:
+    if d<.45:continue
+    q=min(1.,d);put('fx',sweep(.6,2200,240,.12,.8,1.2),c-d/2-.12,-19+3*q,0,-10);x=tt(.7);put('sub',np.sin(2*np.pi*(62*x-14*x*x))*np.sin(np.pi*x/.7)**2,c-d/2-.1,-13+3*q);put('fx',sweep(.42,320,4600,.93,1.,2.2),c+d/2-.30,-21+3*q,0,-14)
 
-# ---------- music: 136 BPM, D minor, maqsum hand-drum over a modern low end; bar 16 lands exactly on the reveal ----------
-BT=END/88;B0=28.15-64*BT;bar=lambda n:B0+n*4*BT
+# ---------- music: 120 BPM, D minor, maqsum hand-drum over a modern low end; bar 18 lands exactly on the reveal ----------
+NB=round(END/BT/4);RB=round(S(28.145)/BT/4);bar=lambda n:n*4*BT
 def kick():return boom(.34,190,50,30,9)
 def dum():t=tt(.42);return (np.sin(2*np.pi*(78*t+2.2*(1-np.exp(-26*t))))*np.exp(-9*t)+.12*fft_bp(rng.normal(size=len(t)),200,1400)*np.exp(-60*t)*3)
 def tek(b=1):t=tt(.16);n=fft_bp(rng.normal(size=len(t)),1500,6000);return (n/np.abs(n).max()*np.exp(-48*t)+.45*np.sin(2*np.pi*(430 if b else 520)*t)*np.exp(-34*t))
@@ -112,11 +118,12 @@ def saw(f,d,det=.12,v=5):
     return y/v*1.5
 # energy of the music in every bar: 0 = off … 1 = full. It drops when the story is dull and opens when it gets interesting, like the bulb.
 LV=dict(kick=[0,0,1,1,.0,0,0,.0,.6,1,1,0,0,1,0,.6,1,1,1,1,1,0],drum=[.4,.5,1,1,.35,.25,.2,.5,.8,1,1,.35,.2,1,.6,.8,1,1,1,1,1,.4],bass=[.5,.3,1,1,.35,.25,.2,.6,.9,1,1,.25,.2,1,.7,.8,1,1,1,1,1,.5],hat=[.3,.5,1,1,0,0,0,.5,.7,1,1,0,0,1,.7,1,1,1,1,1,1,.3],ch=[.5,.5,.6,.7,.4,.3,.25,.5,.7,.7,.8,.3,.2,.8,.6,.7,1,1,.9,.9,1,.7])
-PR=[(50,'m'),(50,'m'),(46,'M'),(48,'M'),(50,'m'),(50,'m'),(46,'M'),(45,'M'),(46,'M'),(48,'M'),(50,'m'),(50,'m'),(46,'M'),(48,'M'),(43,'m'),(45,'M'),(50,'m'),(46,'M'),(53,'M'),(48,'M'),(46,'M'),(45,'M')]
-mute=[(1.90,2.52),(13.0,13.2),(14.15,14.45),(18.98,19.2),(27.62,28.14),(23.78,24.0)]
+_b=38.8667/88;OB=[min(21,max(0,int((FT(bar(b)+2*BT)+.1167)/(4*_b)))) for b in range(NB)];LV={k:[v[i] for i in OB] for k,v in LV.items()}      # the same story curve, stretched with the picture
+m_,M_='m','M';PR=[(50,m_),(50,m_),(46,M_),(48,M_)]*8;PR=PR[:RB-2]+[(46,M_),(45,M_)]+[(50,m_),(46,M_),(53,M_),(48,M_)]*2+[(43,m_),(46,M_),(45,M_)]
+mute=[(S(1.90),S(2.036)+1.5*BT),(S(13.0),S(13.2)),(S(14.15),S(14.182)+BT),(S(18.98),S(19.103)+BT),(S(27.62),S(28.145)-.01),(S(23.78),S(23.855)+BT)]
 on=lambda t:not any(a<=t<b for a,b in mute)
 KD=[];kk,cl=kick(),clap()
-for b in range(22):
+for b in range(NB):
     r,q=PR[b];third=3 if q=='m' else 4;c=[r,r+third,r+7,r+12];L={k:v[b] for k,v in LV.items()};T=bar(b)
     for i in range(16):
         t=T+i*BT/4+(.012 if i%2 else 0)
@@ -140,7 +147,7 @@ for b in range(22):
             for m in c[:3]:put('keys',saw(hz(m+12),d,.22,5)*e[:,None],T,-27+20*np.log10(L['ch']))
 # lead hook, first at the reveal and under the final call
 HK=[(0,74),(.75,77),(1.5,76),(2,74),(2.75,69),(3.5,72),(4,74),(4.75,77),(5.5,81),(6,79),(6.75,77),(7.5,76)]
-for b0 in (16,18):
+for b0 in (RB,RB+2,round(S(34.909)/BT/4)):
     for d,m in HK:put('keys',bell(m,.7,1.8),bar(b0)+d*BT,-15,.1,-6);put('keys',saw(hz(m),.22,.15,3)*np.exp(-tt(.22)*9)[:,None],bar(b0)+d*BT,-21,-.1,-6)
 
 # ---------- mix ----------
@@ -152,21 +159,23 @@ sc=np.ones(N)
 for k in KD:
     i=int(k*SR)%N;n=min(N-i,int(.24*SR));sc[i:i+n]=np.minimum(sc[i:i+n],.28+.72*np.linspace(0,1,n)**1.5)
 music=bus['drum']+pb(bus['bass'],LadderFilter(LadderFilter.Mode.LPF24,cutoff_hz=620,resonance=.25,drive=1.6))*sc[:,None]*1.1+pb(bus['keys'],HighpassFilter(170),Chorus(rate_hz=.6,depth=.12,mix=.25))*(.35+.65*sc[:,None])
-KF=[(0,900),(1.5,2600),(2.1,500),(2.7,16000),(6.6,16000),(6.9,1500),(8.6,700),(10.7,420),(11.5,420),(12.3,2600),(13.1,14000),(18.9,16000),(19.15,16000),(19.6,1100),(21.0,560),(22.4,320),(22.65,1200),(22.9,16000),(24.3,16000),(24.6,2200),(26.4,5000),(27.6,9000),(28.1,16000),(35.6,16000),(36.4,6000),(37.4,1600),(END,900)]
+KF=[(S(a),b) for a,b in [(0,900),(1.5,2600),(2.1,500),(2.7,16000),(6.6,16000),(6.9,1500),(8.6,700),(10.7,420),(11.5,420),(12.3,2600),(13.1,14000),(18.9,16000),(19.15,16000),(19.6,1100),(21.0,560),(22.4,320),(22.65,1200),(22.9,16000),(24.3,16000),(24.6,2200),(26.4,5000),(27.6,9000),(28.1,16000),(35.6,16000),(36.4,6000),(37.4,1600),(38.8667,900)]]
 cf=np.exp(np.interp(t,[a for a,_ in KF],[np.log(b) for _,b in KF]));lp=LadderFilter(LadderFilter.Mode.LPF12,cutoff_hz=900,resonance=.12);o=np.zeros_like(music);bl=512
 mm=np.concatenate([music[-SR:],music]);cc=np.concatenate([cf[-SR:],cf]);y=np.zeros_like(mm)
 for i in range(0,len(mm),bl):lp.cutoff_hz=float(min(19000,cc[i]));y[i:i+bl]=lp.process(mm[i:i+bl].T.astype(np.float32),SR,reset=False).T
 music=y[SR:]
-v,sr=sf.read(H+'/audio/voice.wav');v=np.interp(np.arange(N)/SR,np.arange(len(v))/sr,v,right=0);
-W=cue['words'];rm=[20*np.log10(np.sqrt((v[int(a*SR):int(b*SR)]**2).mean())+1e-6) for (_,a),b in zip(W,[x[1] for x in W[1:]]+[END-.1])]   # even out word levels
-v=v*db(np.interp(t,[a+.06 for _,a in W],np.clip((np.median(rm)-np.array(rm))*.7,-3,6)))
+v,sr=sf.read(H+'/audio/voice_paced.wav');v=np.interp(np.arange(N)/SR,np.arange(len(v))/sr,v,right=0);
+W=PC['words'];C=[x[1] for x in cue['words']]+[38.76];WE=[a+max(.12,(q-p)*1.0185-.02) for (_,a),p,q in zip(W,C,C[1:])];rm=[20*np.log10(np.sqrt((v[int(a*SR):int(b*SR)]**2).mean())+1e-6) for (_,a),b in zip(W,WE)]   # even out word levels
+v=v*db(np.interp(t,[a+.06 for _,a in W],np.clip((np.median(rm)-np.array(rm))*.7,-3,8)))
 v=pb(st(v),HighpassFilter(85),PeakFilter(260,-2,.9),Compressor(-22,3.2,4,90),PeakFilter(3200,2.5,.8),HighShelfFilter(9000,2.5),Reverb(room_size=.12,wet_level=.045,dry_level=1,width=.6));v*=.80/np.abs(v).max()
 e=np.convolve(np.abs(v[:,0]),np.ones(int(.05*SR))/int(.05*SR),'same');e=e/np.percentile(e,95);at=np.zeros(N);g=0.;ee=e[::64]
 s=np.empty(len(ee))
 for i,x in enumerate(ee):g+=(x-g)*(.10 if x>g else .012);s[i]=g
-dk=np.interp(np.arange(N),np.arange(len(s))*64,np.clip(s,0,1))
+dk=np.interp(np.arange(N),np.arange(len(s))*64,np.clip(s,0,1));wd=np.zeros(N)
+for (_,a),b in zip(W,WE):wd[max(0,int((a-.05)*SR)):int((b+.02)*SR)]=.95
+wd=np.convolve(wd,np.ones(int(.06*SR))/int(.06*SR),'same');dk=np.maximum(dk,wd)          # every word gets room, even a quiet one
 mus_cut=pb(music,PeakFilter(2200,-6,.6));music=music*(1-dk[:,None])+mus_cut*dk[:,None]
-fx=bus['fx']+bus['rev']*.5;fx=fx/np.maximum(1,(np.convolve(np.abs(fx).max(1),np.ones(960)/960,'same')/.42)**.6)[:,None];fm=pb(fx,PeakFilter(1500,-16,.45));fx=fx*(1-dk[:,None])+fm*dk[:,None];M=music*db(-3.5)*(1-.50*dk[:,None])+fx*db(-4.5)*(1-.52*dk[:,None])+bus['sub']*db(-6)*(1-.25*dk[:,None])+bus['amb']*db(-2)*(1-.4*dk[:,None])
+fx=bus['fx']+bus['rev']*.5;fx=fx/np.maximum(1,(np.convolve(np.abs(fx).max(1),np.ones(960)/960,'same')/.42)**.6)[:,None];fm=pb(fx,PeakFilter(1500,-16,.45));fx=fx*(1-dk[:,None])+fm*dk[:,None];M=music*db(-3.5)*(1-.54*dk[:,None])+fx*db(-4.5)*(1-.52*dk[:,None])+bus['sub']*db(-6)*(1-.25*dk[:,None])+bus['amb']*db(-2)*(1-.4*dk[:,None])
 mix=v+M;PRE=SR;mix=np.concatenate([mix[-PRE:],mix]);stems={'v':v,'music':music,'fx':fx,'M':M}
 def lufs(x):
     sf.write(OUT+'.tmp.wav',x,SR);r=subprocess.run(['ffmpeg','-hide_banner','-i',OUT+'.tmp.wav','-af','ebur128=peak=true','-f','null','-'],capture_output=True,text=True).stderr;os.remove(OUT+'.tmp.wav');r=r[r.rindex('Summary'):];return float(r.split('I:')[1].split()[0]),float(r.split('Peak:')[1].split()[0])
@@ -175,7 +184,6 @@ for _ in range(3):
     m=pb(mix*db(gain),Compressor(-12,1.8,12,140),Limiter(-1.6,80))[PRE:];L,p=lufs(m);gain+=-14-L
 m=np.clip(m,-db(-1.0),db(-1.0));sf.write(OUT,m,SR,subtype='PCM_16');print('LUFS %.1f peak %.1f'%lufs(m))
 if len(sys.argv)>3:                                                  # speech-band margin of every word over everything else
-    B=[fft_bp(x.mean(1),300,4000) for x in (v,M)];W=cue['words'];r=lambda x:20*np.log10(np.sqrt((x**2).mean())+1e-9)
+    B=[fft_bp(x.mean(1),300,4000) for x in (v,M)];r=lambda x:20*np.log10(np.sqrt((x**2).mean())+1e-9)
     for a in np.arange(0,END-1,2.):print('%4.0f'%a,' '.join('%s %5.1f'%(k,r(x[int(a*SR):int((a+2)*SR)])) for k,x in stems.items()))
-    for n in ("fx","music"):print(n,[round(r(fft_bp(stems[n].mean(1),300,4000)[int(a*SR):int((a+.35)*SR)]),1) for a in (19.1,35.42,35.93,28.44)])
-    q=[(r(B[0][int(a*SR):int(b*SR)])-r(B[1][int(a*SR):int(b*SR)]),x) for (x,a),b in zip(W,[y[1] for y in W[1:]]+[END-.1])];q=[(a,x+'@%.1f'%W[i][1]) for i,(a,x) in enumerate(q)];print('margin dB: median %.1f'%np.median([a for a,_ in q]),'| lowest:',' '.join('%s:%.0f'%(x,a) for a,x in sorted(q)[:16]))
+    q=[(r(B[0][int(a*SR):int(b*SR)])-r(B[1][int(a*SR):int(b*SR)]),x) for (x,a),b in zip(W,WE)];q=[(a,x+'@%.1f'%W[i][1]) for i,(a,x) in enumerate(q)];print('margin dB: median %.1f'%np.median([a for a,_ in q]),'| lowest:',' '.join('%s:%.0f'%(x,a) for a,x in sorted(q)[:16]))
