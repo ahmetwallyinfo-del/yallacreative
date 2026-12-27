@@ -102,7 +102,7 @@ for t0,t1,n,g in [(6.85,12.25,S2+'loop_highway.ogg',-24),(12.2,16.0,S2+'loop_hig
     t0,t1=S(t0),S(t1);x=smp(n,0);x=np.tile(x,(int(np.ceil((t1-t0)*SR/len(x))),1))[:int((t1-t0)*SR)];f=int(.35*SR);x[:f]*=np.linspace(0,1,f)[:,None];x[-f:]*=np.linspace(1,0,f)[:,None];put('amb',x,t0,g)
 for i in range(9):put('fx',smp('water/bubble_0%d.ogg'%(1+i%3),4+rng.uniform(0,6)),S(23.1+i*.12),-19,rng.uniform(-.8,.8),-10)
 # ---------- music: 120 BPM, D minor, maqsum hand-drum over a modern low end; a bar line lands exactly on the reveal ----------
-NB=round(END/BT/4);RV=round(S(28.145)/BT)*BT;PH=(RV/(4*BT))%1*4*BT;PH-=4*BT*(PH>0);RB=round((RV-PH)/BT/4);bar=lambda n:n*4*BT+PH
+NB=int(END/BT/4);RV=round(S(28.145)/BT)*BT;PH=(RV/(4*BT))%1*4*BT;PH-=4*BT*(PH>0);RB=round((RV-PH)/BT/4);bar=lambda n:n*4*BT+PH
 def kick():return boom(.34,190,50,30,9)
 def dum():t=tt(.42);return (np.sin(2*np.pi*(78*t+2.2*(1-np.exp(-26*t))))*np.exp(-9*t)+.12*fft_bp(rng.normal(size=len(t)),200,1400)*np.exp(-60*t)*3)
 def tek(b=1):t=tt(.16);n=fft_bp(rng.normal(size=len(t)),1500,6000);return (n/np.abs(n).max()*np.exp(-48*t)+.45*np.sin(2*np.pi*(430 if b else 520)*t)*np.exp(-34*t))
