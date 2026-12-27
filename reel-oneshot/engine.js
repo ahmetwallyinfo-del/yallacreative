@@ -90,7 +90,7 @@ export class Renderer{
     this.mFin=M(`varying vec2 v;uniform sampler2D c,b;uniform float t,bk,ca,vg,ex,fl;uniform vec2 R;
       float n(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+t*7.13)*43758.5453);}
       vec3 tm(vec3 x){float m=max(x.r,max(x.g,x.b));float k=m<.7?m:.7+.3*(1.-exp(-(m-.7)/.3*.75));vec3 y=x*(k/max(m,1e-4));return mix(y,vec3(k),smoothstep(1.4,9.,m)*.6);}
-      void main(){vec2 d=v-.5;vec2 o=d*dot(d,d)*ca;vec3 s=vec3(texture2D(c,v+o).r,texture2D(c,v).g,texture2D(c,v-o).b);s+=texture2D(b,v).rgb*bk;s*=ex;s*=1.-vg*smoothstep(.25,.95,length(d*vec2(.95,1.05))*1.25);s=mix(s,vec3(1.25,1.3,1.05),fl);
+      void main(){vec2 d=v-.5;vec2 o=d*dot(d,d)*ca;vec3 s=vec3(texture2D(c,v+o).r,texture2D(c,v).g,texture2D(c,v-o).b);s+=texture2D(b,v).rgb*bk;s*=ex;s*=1.-vg*smoothstep(.25,.95,length(d*vec2(.95,1.05))*1.25);s=s*(1.+fl*2.6)+vec3(.9,1.,.6)*fl*fl*.5;
       s=tm(s);s=pow(max(s,0.),vec3(1./2.2));s=mix(s,s*s*(3.-2.*s),.42);float lu=dot(s,vec3(.299,.587,.114));s=max(mix(vec3(lu),s,1.10),0.);s+=(n(gl_FragCoord.xy)-.5)*.014;gl_FragColor=vec4(s,1.);}`,{c:{value:null},b:{value:null},t:{value:0},bk:{value:.10},ca:{value:.012},vg:{value:.38},ex:{value:1},fl:{value:0},R:{value:new T.Vector2(w,h)}});
     this.cam=new T.PerspectiveCamera(50,w/h,.05,1200);this.cam.matrixAutoUpdate=false;this.cam.matrixWorldAutoUpdate=false;
     this.portalMat=new T.ShaderMaterial({uniforms:{c:{value:this.port.texture},R:{value:new T.Vector2(w,h)},k:{value:1}},side:T.DoubleSide,vertexShader:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D c;uniform vec2 R;void main(){gl_FragColor=vec4(texture2D(c,gl_FragCoord.xy/R).rgb,1.);}'});
