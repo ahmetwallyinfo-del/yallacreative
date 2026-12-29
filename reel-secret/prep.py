@@ -15,3 +15,4 @@ def ptext(s):                                                    # the Arabic su
     return b
 G={s:shape(ptext(s)) for s in TEXT};pp=pathops.Path();parse_path(re.findall(r'd="([^"]+)"',open(KIT+'yf-icon.svg').read())[1],pp.getPen());G['@bulb']=shape(pp,'evenodd',24,1/1598,-1,.6,52)
 json.dump(G,open(H+'/data/glyphs.json','w'),ensure_ascii=False,separators=(',',':'));print(len(G),[k for k in G if not G[k]['p']],{k:(round(v['w'],1),round(v['h'],1)) for k,v in G.items()})
+json.dump({s:shape(ptext(s)) for s in ['قول سِرّ','شغلتك','وببلاش!','ورّيهم السِّر','وهيطلبوا','برضه!']},open(H+'/data/glyphs_thumb.json','w'),ensure_ascii=False,separators=(',',':'))   # the covers (thumb.js)

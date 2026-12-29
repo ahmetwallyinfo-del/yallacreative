@@ -3,5 +3,6 @@
 - المحرك والحروف مشتركة مع `../reel-oneshot` (`engine.js`، `prep.py`)، وهنا المشاهد نفسها: `sets.js` الأماكن وحركة الكاميرا واللمبة · `film.js` الأدوات والتوقيت · `sound.py` المزيكا والمؤثرات.
 - `python pace.py` بيجهّز الصوت وتوقيت كل كلمة (`data/words.json`)، و`python prep.py` بيجهّز شكل الحروف.
 - الرندر: `NODE_MODULES_DIR=<node_modules> node render.cjs <out> 1080 9 30 "" 4` وبعده `python sound.py <samples> mix.wav` ودمجهم بـ ffmpeg. مصادر الأصوات في `../reel-oneshot/samples.md`.
+- الغلاف: `node thumb.cjs <out> 1080 40` بيطلع تصميمين (`thumb.js`) · الكابشن في `caption.md`.
 - القياس: `node read.cjs` كل كلمة بتبقى مقروءة قد إيه، و`motion.py` نعومة حركة الكاميرا.
 - صوت المعلق من خطة ElevenLabs المجانية: للمعاينة بس، ولازم يتعمل من خطة مدفوعة قبل النشر.
