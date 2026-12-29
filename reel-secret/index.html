@@ -1,7 +1,7 @@
 <!doctype html><meta charset=utf8><body style="margin:0;background:#000"><canvas id=c></canvas>
 <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
 <script type=module>
-import {Renderer} from '../reel-oneshot/engine.js';import {build} from './film.js';
+import {Renderer} from '../reel-oneshot/engine.js';import {build} from './film.js';import {masker} from './mask.js';
 const q=new URLSearchParams(location.search),W=+q.get('w')||360,H=W*16/9;const R=new Renderer(c,W,H);
-try{const F=await build(R);window.EVENTS=F.EV;window.INFO={end:F.END,portals:F.S.portals.map(p=>[p.name,p.x])};window.shot=(t,n,sh)=>{const a=performance.now();R.frame(F,t,n,sh??.62);const u=c.toDataURL('image/jpeg',.95);return [u,performance.now()-a]};window.F=F;window.ready=1}catch(e){window.fail=e.stack;console.log('FAIL',e.stack)}
+try{const F=await build(R);window.EVENTS=F.EV;window.INFO={end:F.END,portals:F.S.portals.map(p=>[p.name,p.x])};window.shot=(t,n,sh)=>{const a=performance.now();R.frame(F,t,n,sh??.62);const u=c.toDataURL('image/jpeg',.95);return [u,performance.now()-a]};window.F=F;window.mask=masker(R,F);window.ready=1}catch(e){window.fail=e.stack;console.log('FAIL',e.stack)}
 </script>
