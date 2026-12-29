@@ -55,7 +55,7 @@ export class World{
   on(f){this.fns.push(f);return this}
   add(...o){this.scene.add(...o);return o[0]}
   mesh(g,p,pos,rot,sc){const m=new T.Mesh(g,p.isMaterial?p:this.mat(p));m.castShadow=m.receiveShadow=true;if(pos)m.position.set(...pos);if(rot)m.rotation.set(...rot);if(sc)typeof sc==='number'?m.scale.setScalar(sc):m.scale.set(...sc);this.scene.add(m);return m}
-  group(pos,...kids){const g=new T.Group();if(pos)g.position.set(...pos);g.add(...kids);this.scene.add(g);return g}
+  group(pos,...kids){const g=new T.Group();if(pos)g.position.set(...pos);if(kids.length)g.add(...kids);this.scene.add(g);return g}
   update(t){this.u.uTime.value=t;for(const f of this.fns)f(t)}
 }
 const add_=m=>m.blending===T.AdditiveBlending?1:0;
