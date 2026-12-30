@@ -10,16 +10,16 @@ const mk=(n,e)=>{const W=new World(n,e);W.scene.environment=env;return W};
 
 // A · dark: the open box, the secret inside it, and the question
 const A=mk('thumbA',{...DARK,gk:.40,hor:'#18230a'});{const f=A.mesh(new T.PlaneGeometry(160,160),{color:'#050607',rough:.34,mir:1,spec:.10},[0,0,0],[-Math.PI/2,0,0]);f.castShadow=false;f.material.envMapIntensity=.12;A.u.uMir.value=.62;A.mirror=new T.Group();A.scene.add(A.mirror);A.mirror.add(f);
-  pillars(A,'#0d1008',30,-22,-80,9,3);dust(A,'#c6ff00',80,[11,12,14],[0,5,-3],.03,1.6);
-  txt(A,'قول سِرّ',{p:[0,7.42,-.4],w:4.6,c:CREAM,e:.22,rz:2});txt(A,'شغلتك',{p:[0,5.68,0],w:5.0,c:LIME,e:.55,d:.45,b:.07,rz:-2});
-  const b=boxModel(A,1.22);b.open(.93,1);A.add(b);const d=drum(A,1);d.stage(3);d.position.set(.2,3.0,1.0);d.scale.setScalar(1.34);d.rotation.set(.12,.5,-.42);A.add(d);A.spot=new T.PointLight('#ffd9a0',38,9,2);A.spot.position.set(-2.2,4.6,4.2);A.scene.add(A.spot);
-  plate(A,'وببلاش!',{p:[-.8,1.14,2.2],w:3.1,h:1.35,f:.78,rz:-6,t:.3});bulb(A,[2.0,3.5,1.1],1.3,{yaw:-22,rz:-12});
-  for(let i=0;i<40;i++){const a=rnd(i)*6.283,r=1.3+rnd(i*3)*2.0,s=.05+rnd(i*7)*.12,m=A.mesh(rbox(1,.7,.4,.08,2),{color:[LIME,CREAM,'#ffb02e'][i%3],rough:.4,emit:i%3?.15:.5},[Math.cos(a)*r,1.9+rnd(i*5)*3.2,Math.sin(a)*r*.6],[rnd(i+1)*6,rnd(i+2)*6,rnd(i+3)*6]);m.scale.setScalar(s)}}
+  pillars(A,'#0d1008',30,-22,-80,9,3);dust(A,'#c6ff00',80,[13,12,12],[0,5,-9],.04,1.6);
+  txt(A,'قول سِرّ',{p:[0,7.30,-.4],w:4.5,c:CREAM,e:.22,rz:2});txt(A,'شغلتك',{p:[0,5.66,0],w:4.9,c:LIME,e:.55,d:.45,b:.07,rz:-2});
+  const b=boxModel(A,1.22);b.open(.93,1);b.traverse(o=>{if(o.geometry===markG)o.visible=false});A.add(b);const d=drum(A,1);d.stage(3);d.position.set(0,3.02,.9);d.scale.setScalar(1.22);d.rotation.set(.12,.5,-.42);A.add(d);A.spot=new T.PointLight('#ffc080',44,9,2);A.spot.position.set(-2.2,4.6,4.2);A.scene.add(A.spot);
+  plate(A,'وببلاش!',{p:[0,.93,1.75],w:3.0,h:1.28,f:.74,rz:-2,t:.24});bulb(A,[2.36,3.3,.9],1.0,{yaw:-18,rz:-10});
+  for(let i=0;i<40;i++){const a=rnd(i)*6.283,r=1.3+rnd(i*3)*2.0,s=.05+rnd(i*7)*.12,x=Math.cos(a)*r,y=1.9+rnd(i*5)*3.2;if(y>4.7||(x>1.5&&y>2.5)||Math.abs(x)<1.05)continue;const m=A.mesh(rbox(1,.7,.4,.08,2),{color:[LIME,CREAM,'#ffb02e'][i%3],rough:.4,emit:i%3?.15:.5},[x,y,Math.sin(a)*r*.6],[rnd(i+1)*6,rnd(i+2)*6,rnd(i+3)*6]);m.scale.setScalar(s)}}
 // B · lime: show them the secret, they will still order
 const B=mk('thumbB',{...DAY,top:'#9be000',hor:'#cfff2e',glow:'#f4ffb0',gk:.35,gdir:[0,.3,-1],dens:.003,dome:'#e6ff9a',hemi:'#f0ffc4',gnd:'#9ad800'});{floorOf(B,{color:'#b9f200',rough:.7});
-  txt(B,'ورّيهم السِّر',{p:[0,7.5,-.1],w:5.3,c:BLK,e:0,d:.34,b:.05,rz:2});
-  const d=drum(B,1);d.stage(3);d.position.set(-.1,4.35,0);d.scale.setScalar(2.3);d.rotation.set(.12,.9,-.42);B.add(d);
-  plate(B,'وهيطلبوا',{p:[.5,2.3,2.0],w:3.6,h:1.3,f:.76,bg:BLK,ro:.55,co:.15,be:0,c:LIME,rz:3,t:.36});plate(B,'برضه!',{p:[-.9,1.36,2.5],w:2.6,h:1.2,f:.72,bg:CREAM,be:.05,c:INK,rz:-4,t:.3});
-  bulb(B,[2.1,5.45,.6],1.25,{yaw:-24,rz:-14,ink:1,glow:.8});
-  for(let i=0;i<46;i++){const a=rnd(i)*6.283,r=1.9+rnd(i*3)*1.7;if(Math.sin(a)*r>2.3)continue;const s=.05+rnd(i*7)*.13,m=B.mesh(new T.IcosahedronGeometry(1,1),{color:['#d9812a','#f0a93c','#8a3f0c'][i%3],rough:.6},[Math.cos(a)*r,4.2+Math.sin(a)*r*.95,(rnd(i*11)-.4)*2.2],[rnd(i+1)*6,rnd(i+2)*6,0]);m.scale.set(s,s*.7,s*.85)}}
-return {a:still(A,[0,3.6,15.0],[0,4.12,0],41,{ap:.05,bloom:.045,vg:.3}),b:still(B,[0,4.2,14.5],[0,4.3,0],40,{ap:.05,bloom:.03,vg:.15})}}
+  txt(B,'ورّيهم السِّر',{p:[0,7.32,-.1],w:5.1,c:BLK,e:0,d:.34,b:.05,rz:2});
+  const d=drum(B,1);d.stage(3);d.position.set(-.15,4.28,0);d.scale.setScalar(1.92);d.rotation.set(.12,.9,-.42);B.add(d);
+  plate(B,'وهيطلبوا',{p:[.98,1.42,1.2],w:2.75,h:1.12,f:.78,bg:BLK,ro:.55,co:.15,be:0,c:LIME,rz:1.5,t:.3});plate(B,'برضه!',{p:[-1.5,1.42,1.2],w:1.95,h:1.12,f:.74,bg:CREAM,be:.05,c:INK,rz:-2,t:.3});
+  bulb(B,[2.15,5.1,.6],1.1,{yaw:-24,rz:-14,ink:1,glow:.8});
+  for(let i=0;i<46;i++){const a=rnd(i)*6.283,r=1.9+rnd(i*3)*1.7;const X=Math.cos(a)*r,Y=4.2+Math.sin(a)*r*.95;if(Y>6.2||Y<2.5||(X>1.2&&Y>4.1)||Math.abs(X)<1.55)continue;const s=.05+rnd(i*7)*.13,m=B.mesh(new T.IcosahedronGeometry(1,1),{color:['#d9812a','#f0a93c','#8a3f0c'][i%3],rough:.6},[Math.cos(a)*r,4.2+Math.sin(a)*r*.95,(rnd(i*11)-.4)*2.2],[rnd(i+1)*6,rnd(i+2)*6,0]);m.scale.set(s,s*.7,s*.85)}}
+return {a:still(A,[0,3.42,15.0],[0,3.92,0],41,{ap:.05,bloom:.045,vg:.3}),b:still(B,[0,4.2,14.5],[0,4.3,0],40,{ap:.05,bloom:.03,vg:.15})}}
